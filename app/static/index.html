@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForgeGuard</title>
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">ForgeGuard</div>
+    <div id="lines" class="lines"></div>
+    <button id="play" type="button">Play</button>
+    <label class="rate">
+      Speed
+      <select id="rate">
+        <option value="10">10×</option>
+        <option value="30" selected>30×</option>
+        <option value="60">60×</option>
+        <option value="180">180×</option>
+      </select>
+    </label>
+    <input id="scrub" type="range" min="0" max="1" value="0" />
+    <time id="clock">—</time>
+  </header>
+
+  <main class="stage">
+    <iframe id="machine" title="Folder-gluer line" src="/static/machine.html?v=4"></iframe>
+    <aside>
+      <div class="call">
+        <p id="model" class="model">Model</p>
+        <strong id="kind">Running</strong>
+        <p id="readings" class="readings">—</p>
+      </div>
+      <div class="charts">
+        <figure>
+          <figcaption>Motor temperature</figcaption>
+          <canvas id="chart-temp"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Vibration</figcaption>
+          <canvas id="chart-vib"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Motor current</figcaption>
+          <canvas id="chart-current"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Glue temperature</figcaption>
+          <canvas id="chart-glue"></canvas>
+        </figure>
+      </div>
+      <div class="dock">
+        <div id="shift-panel" class="events">
+          <div class="events-head">
+            <span>Detections</span>
+            <span id="event-count"></span>
+          </div>
+          <div id="events"></div>
+        </div>
+        <section id="incident" class="incident-panel" hidden>
+          <button id="incident-back" type="button">Back to shift</button>
+          <p id="incident-kicker" class="model">60-second incident</p>
+          <h2 id="incident-title">Incident</h2>
+          <p id="incident-range" class="readings"></p>
+          <p id="incident-sentence"></p>
+          <h3>What happened</h3>
+          <p id="incident-explanation">Asking Gemini…</p>
+          <h3>What to do</h3>
+          <ol id="incident-actions"></ol>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <canvas id="strip" class="strip" title="Shift"></canvas>
+
+  <script src="/static/app.js?v=6"></script>
+</body>
+</html>

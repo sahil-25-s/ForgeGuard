@@ -1,0 +1,73 @@
+{
+  "disclaimer": "This is a synthetic development dataset created for the ForgeGuard AI academic prototype. It does not represent measurements obtained from a real industrial folder-gluer machine. Scores below are simulator scores. They are not evidence that the model detects real faults.",
+  "selected_model": "random_forest",
+  "holdout": {
+    "logistic_regression": {
+      "multiclass": {
+        "accuracy": 0.5512001761726492,
+        "balanced_accuracy": 0.7770903978546304,
+        "precision_macro": 0.5440027994733402,
+        "recall_macro": 0.7770903978546304,
+        "f1_macro": 0.5712341141682312,
+        "f1_weighted": 0.6015663827328593
+      },
+      "binary": {
+        "accuracy": 0.5648535564853556,
+        "precision": 0.34319943622269206,
+        "recall": 0.8968692449355433,
+        "f1": 0.4964322120285423
+      }
+    },
+    "random_forest": {
+      "multiclass": {
+        "accuracy": 0.8086324598106144,
+        "balanced_accuracy": 0.6478557230131095,
+        "precision_macro": 0.7561599285387913,
+        "recall_macro": 0.6478557230131095,
+        "f1_macro": 0.6941297340840537,
+        "f1_weighted": 0.8224342179756489
+      },
+      "binary": {
+        "accuracy": 0.8114952653600529,
+        "precision": 0.6049270072992701,
+        "recall": 0.6104972375690608,
+        "f1": 0.6076993583868011
+      }
+    },
+    "hist_gradient_boosting": {
+      "multiclass": {
+        "accuracy": 0.7339792997137194,
+        "balanced_accuracy": 0.562685092409052,
+        "precision_macro": 0.5587260216568909,
+        "recall_macro": 0.562685092409052,
+        "f1_macro": 0.5455864400765976,
+        "f1_weighted": 0.7465548903734162
+      },
+      "binary": {
+        "accuracy": 0.7463113851574543,
+        "precision": 0.47389240506329117,
+        "recall": 0.5515653775322283,
+        "f1": 0.5097872340425532
+      }
+    }
+  },
+  "majority_baseline_macro_f1": 0.14403034850758714,
+  "unseen": {
+    "multiclass": {
+      "accuracy": 0.7321666666666666,
+      "balanced_accuracy": 0.7185926921545202,
+      "precision_macro": 0.694422799384284,
+      "recall_macro": 0.7185926921545202,
+      "f1_macro": 0.6546792102416483,
+      "f1_weighted": 0.7845945918818562
+    },
+    "binary": {
+      "accuracy": 0.7646666666666667,
+      "precision": 0.4869857262804366,
+      "recall": 0.8592592592592593,
+      "f1": 0.6216505894962486
+    },
+    "rows": 6000,
+    "seed": 424242
+  }
+}
