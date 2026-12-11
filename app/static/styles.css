@@ -183,8 +183,19 @@ canvas.chart, .charts canvas {
   padding: 12px 14px 18px;
 }
 
-body.incident #shift-panel { display: none; }
-body.incident .incident-panel { display: block; }
+body.incident #shift-panel,
+body.live #shift-panel { display: none; }
+
+body.incident #incident { display: block; }
+body.live #live-panel { display: block; }
+
+body.live #play,
+body.live #scrub,
+body.live .rate,
+body.live #strip { opacity: 0.35; pointer-events: none; }
+
+#live-help { line-height: 1.45; }
+#live-help code { color: var(--ink); }
 
 .incident-panel h2 {
   margin: 4px 0 0;

@@ -10,10 +10,15 @@ const app = {
   activeStart: null,
   incident: null,
   explainRequest: 0,
+  liveMode: false,
+  liveSamples: [],
+  liveTimer: null,
 };
 
-const lines = document.getElementById("lines");
 const play = document.getElementById("play");
+const liveButton = document.getElementById("live");
+const liveStatus = document.getElementById("live-status");
+const liveAge = document.getElementById("live-age");
 const rate = document.getElementById("rate");
 const scrub = document.getElementById("scrub");
 const clock = document.getElementById("clock");
@@ -62,7 +67,7 @@ function labelOf(code) {
 
 function show(sample) {
   const fault = sample.predicted && sample.predicted !== "NONE";
-  kind.textContent = labelOf(sample.predicted);
+  kind.textContent = app.liveMode && !fault ? "Live" : labelOf(sample.predicted);
   kind.classList.toggle("fault", fault);
   clock.textContent = sample.t.slice(11);
   readings.textContent = [
@@ -78,7 +83,15 @@ function show(sample) {
   }
 }
 
+function chartRows() {
+  return app.liveMode ? app.liveSamples : app.samples;
+}
+
 function windowBounds() {
+  if (app.liveMode) {
+    const last = Math.max(0, app.liveSamples.length - 1);
+    return [0, last];
+  }
   if (app.incident) return [app.incident.from, app.incident.to];
   const last = app.samples.length - 1;
   let from = app.index - 300;
@@ -95,7 +108,8 @@ function windowBounds() {
 }
 
 function drawCharts() {
-  if (!app.samples.length) return;
+  const rows = chartRows();
+  if (!rows.length) return;
   const [from, to] = windowBounds();
   const count = to - from + 1;
   for (const spec of CHARTS) {
@@ -113,7 +127,7 @@ function drawCharts() {
     let min = Infinity;
     let max = -Infinity;
     for (let i = from; i <= to; i += 1) {
-      const value = app.samples[i][spec.key];
+      const value = rows[i][spec.key];
       if (value < min) min = value;
       if (value > max) max = value;
     }
@@ -122,9 +136,9 @@ function drawCharts() {
     const xOf = (index) => ((index - from) / Math.max(1, count - 1)) * width;
 
     let bandStart = from;
-    let bandLabel = app.samples[from].predicted;
+    let bandLabel = rows[from].predicted;
     for (let i = from + 1; i <= to + 1; i += 1) {
-      const next = i <= to ? app.samples[i].predicted : null;
+      const next = i <= to ? rows[i].predicted : null;
       if (next === bandLabel) continue;
       if (bandLabel && bandLabel !== "NONE") {
         ctx.fillStyle = COLORS[bandLabel] || "#888";
@@ -141,13 +155,13 @@ function drawCharts() {
     ctx.lineWidth = 1.5;
     for (let i = from; i <= to; i += 1) {
       const x = xOf(i);
-      const y = yOf(app.samples[i][spec.key]);
+      const y = yOf(rows[i][spec.key]);
       if (i === from) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
-    const cursor = xOf(app.index);
+    const cursor = xOf(app.liveMode ? rows.length - 1 : app.index);
     ctx.strokeStyle = "#f4efe6";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -303,6 +317,7 @@ function closeIncident() {
   app.incident = null;
   app.explainRequest += 1;
   document.body.classList.remove("incident");
+  document.getElementById("incident").hidden = true;
   applyScrubRange();
 }
 
@@ -339,7 +354,9 @@ function openIncident(segment) {
   const to = Math.min(app.samples.length - 1, from + 59);
   app.incident = { from, to, segment };
   app.index = origin;
+  if (app.liveMode) stopLive();
   document.body.classList.add("incident");
+  document.getElementById("incident").hidden = false;
   incidentTitle.textContent = labelOf(segment.type);
   incidentRange.textContent = `${app.samples[from].t.slice(11)} – ${app.samples[to].t.slice(11)}`;
   incidentSentence.textContent = describeIncident(segment, from, to);
@@ -378,9 +395,6 @@ async function selectMachine(id) {
   app.machineId = id;
   app.index = 0;
   app.activeStart = null;
-  for (const button of lines.querySelectorAll("button")) {
-    button.classList.toggle("active", button.dataset.id === id);
-  }
   const [playback, timeline] = await Promise.all([
     fetch(`/api/playback?machine_id=${encodeURIComponent(id)}`).then((response) => {
       if (!response.ok) throw new Error("Could not load this line");
@@ -399,9 +413,71 @@ async function selectMachine(id) {
   sync();
 }
 
+function stopLive() {
+  app.liveMode = false;
+  liveButton.classList.remove("active");
+  liveButton.textContent = "Live";
+  document.body.classList.remove("live");
+  document.getElementById("live-panel").hidden = true;
+  if (app.liveTimer) {
+    clearInterval(app.liveTimer);
+    app.liveTimer = null;
+  }
+}
+
+async function pollLive() {
+  const response = await fetch("/api/live");
+  if (!app.liveMode) return;
+  const payload = await response.json();
+  if (!payload.sample) {
+    liveStatus.textContent = "Waiting for the board";
+    liveAge.textContent = "No reading yet";
+    return;
+  }
+  const fresh = payload.age_seconds < 30;
+  liveStatus.textContent = fresh ? "Receiving" : "Board is quiet";
+  liveAge.textContent = `Updated ${payload.age_seconds}s ago`;
+  if (!fresh) return;
+  app.liveSamples.push(payload.sample);
+  if (app.liveSamples.length > 60) app.liveSamples.shift();
+  show(payload.sample);
+  drawCharts();
+}
+
+function startLive() {
+  stop();
+  closeIncident();
+  app.liveMode = true;
+  app.liveSamples = [];
+  liveButton.classList.add("active");
+  liveButton.textContent = "Recorded";
+  document.body.classList.add("live");
+  document.getElementById("live-panel").hidden = false;
+  liveStatus.textContent = "Waiting for the board";
+  liveAge.textContent = "No reading yet";
+  pollLive().catch((error) => {
+    liveStatus.textContent = error.message;
+  });
+  app.liveTimer = setInterval(() => {
+    pollLive().catch((error) => {
+      liveStatus.textContent = error.message;
+    });
+  }, 700);
+}
+
 play.addEventListener("click", () => {
+  if (app.liveMode) return;
   if (app.playing) stop();
   else start();
+});
+
+liveButton.addEventListener("click", () => {
+  if (app.liveMode) {
+    stopLive();
+    sync();
+    return;
+  }
+  startLive();
 });
 
 rate.addEventListener("change", () => {
@@ -445,21 +521,9 @@ async function boot() {
   const overview = await response.json();
   const name = String(overview.model_name || "model").replaceAll("_", " ");
   model.textContent = name;
-  lines.replaceChildren();
-  for (const machine of overview.machines) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.id = machine.id;
-    button.textContent = machine.id;
-    button.addEventListener("click", () => {
-      selectMachine(machine.id).catch((error) => {
-        kind.textContent = error.message;
-        kind.classList.add("fault");
-      });
-    });
-    lines.appendChild(button);
-  }
-  if (overview.machines.length) await selectMachine(overview.machines[0].id);
+  const machine = overview.machines[0];
+  if (!machine) throw new Error("No line is loaded");
+  await selectMachine(machine.id);
 }
 
 boot().catch((error) => {

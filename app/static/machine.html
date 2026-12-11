@@ -193,7 +193,7 @@
     scene.fog = new THREE.FogExp2(0x1a1e24, 0.025);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 100);
-    camera.position.set(1.15, 2.50, 5.25);
+    camera.position.set(1.95, 1.95, 2.55);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -206,7 +206,7 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(-0.75, 0.90, 0.05);
+    controls.target.set(1.45, 0.86, 0.85);
 
     const hemiLight = new THREE.HemisphereLight(0xf4f7fb, 0x3b3f46, 0.95);
     scene.add(hemiLight);
@@ -584,7 +584,7 @@
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(32, 32),
-      new THREE.MeshStandardMaterial({ color: 0x262a30, roughness: 0.88 })
+      new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.92, metalness: 0.02 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -890,30 +890,143 @@
     glueUnitGroup.position.set(GLUE_X, 0, GLUE_LINE_Z);
     machineGroup.add(glueUnitGroup);
 
-    const glueBracket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.56), matDarkSteel);
-    glueBracket.position.set(0, 0.62, -0.25);
-    glueUnitGroup.add(glueBracket);
+    const wheelY = DECK_Y - 0.02;
+    const matGluePot = new THREE.MeshStandardMaterial({
+      color: 0x9a9288,
+      metalness: 0.55,
+      roughness: 0.48
+    });
+    const matGluePotWorn = new THREE.MeshStandardMaterial({
+      color: 0x8c5a3c,
+      metalness: 0.35,
+      roughness: 0.72
+    });
+    const matGlue = new THREE.MeshStandardMaterial({
+      color: 0xf4f1e6,
+      metalness: 0.02,
+      roughness: 0.22
+    });
+    const matBolt = new THREE.MeshStandardMaterial({
+      color: 0x2c3138,
+      metalness: 0.7,
+      roughness: 0.35
+    });
 
-    const gluePot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.18), matStainless);
-    gluePot.position.set(0, 0.72, 0);
-    gluePot.castShadow = true;
-    glueUnitGroup.add(gluePot);
+    function addPotPart(geometry, material, x, y, z) {
+      const part = new THREE.Mesh(geometry, material);
+      part.position.set(x, y, z);
+      part.castShadow = true;
+      glueUnitGroup.add(part);
+      return part;
+    }
 
-    const liquidGlue = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.02, 0.15),
-      new THREE.MeshStandardMaterial({ color: 0xf4f1de, roughness: 0.15, metalness: 0.05 })
-    );
-    liquidGlue.position.set(0, 0.795, 0);
+    const potFloorY = wheelY - 0.09;
+    const potZ = 0.16;
+    addPotPart(new THREE.BoxGeometry(0.46, 0.02, 0.34), matGluePot, 0, potFloorY, potZ);
+    addPotPart(new THREE.BoxGeometry(0.46, 0.16, 0.018), matGluePot, 0, potFloorY + 0.08, potZ + 0.16);
+    addPotPart(new THREE.BoxGeometry(0.46, 0.16, 0.018), matGluePotWorn, 0, potFloorY + 0.08, potZ - 0.16);
+    addPotPart(new THREE.BoxGeometry(0.02, 0.18, 0.34), matGluePot, -0.22, potFloorY + 0.09, potZ);
+    addPotPart(new THREE.BoxGeometry(0.02, 0.18, 0.34), matGluePot, 0.22, potFloorY + 0.09, potZ);
+    addPotPart(new THREE.BoxGeometry(0.42, 0.012, 0.02), matGluePotWorn, 0, potFloorY + 0.17, potZ + 0.15);
+
+    const liquidGlue = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.07, 0.28), matGlue);
+    liquidGlue.position.set(0, potFloorY + 0.055, potZ);
     glueUnitGroup.add(liquidGlue);
+    const glueSurfaceY = liquidGlue.position.y;
 
     const glueApplicatorWheel = new THREE.Mesh(
-      new THREE.CylinderGeometry(GLUE_WHEEL_RADIUS, GLUE_WHEEL_RADIUS, 0.055, 32),
-      matChrome
+      new THREE.CylinderGeometry(0.105, 0.105, 0.055, 48),
+      new THREE.MeshStandardMaterial({ color: 0xc5ced6, metalness: 0.78, roughness: 0.22 })
     );
     glueApplicatorWheel.rotation.x = Math.PI / 2;
-    glueApplicatorWheel.position.set(0, DECK_Y - GLUE_WHEEL_RADIUS, 0);
+    glueApplicatorWheel.position.set(0, wheelY, potZ);
     glueApplicatorWheel.castShadow = true;
     glueUnitGroup.add(glueApplicatorWheel);
+
+    const glueFilm = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.108, 0.108, 0.016, 48),
+      new THREE.MeshStandardMaterial({
+        color: 0xf7f4ee,
+        transparent: true,
+        opacity: 0.8,
+        roughness: 0.2
+      })
+    );
+    glueFilm.rotation.x = Math.PI / 2;
+    glueFilm.position.copy(glueApplicatorWheel.position);
+    glueUnitGroup.add(glueFilm);
+
+    const glueShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.52, 20), matChrome);
+    glueShaft.rotation.x = Math.PI / 2;
+    glueShaft.position.set(0, wheelY, potZ);
+    glueUnitGroup.add(glueShaft);
+
+    const gluePulley = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.034, 28), matDarkSteel);
+    gluePulley.rotation.x = Math.PI / 2;
+    gluePulley.position.set(0, wheelY, potZ + 0.24);
+    gluePulley.castShadow = true;
+    glueUnitGroup.add(gluePulley);
+    const pulleyGroove = new THREE.Mesh(
+      new THREE.TorusGeometry(0.04, 0.006, 8, 24),
+      matBolt
+    );
+    pulleyGroove.position.copy(gluePulley.position);
+    glueUnitGroup.add(pulleyGroove);
+
+    const linkBar = addPotPart(new THREE.BoxGeometry(0.34, 0.018, 0.028), matGluePotWorn, 0.02, wheelY + 0.16, potZ);
+    linkBar.castShadow = true;
+    const glueScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 12), matChrome);
+    glueScrew.position.set(0.08, wheelY + 0.22, potZ);
+    glueUnitGroup.add(glueScrew);
+    const glueScrewKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.02, 20), matDarkSteel);
+    glueScrewKnob.position.set(0.08, wheelY + 0.31, potZ);
+    glueUnitGroup.add(glueScrewKnob);
+    [[-0.18, potZ + 0.14], [0.18, potZ + 0.14], [-0.18, potZ - 0.14], [0.18, potZ - 0.14]].forEach(([bx, bz]) => {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 8), matBolt);
+      bolt.position.set(bx, potFloorY + 0.175, bz);
+      glueUnitGroup.add(bolt);
+    });
+
+    const supply = new THREE.Group();
+    supply.position.set(1.78, 0, 1.22);
+    machineGroup.add(supply);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.78, 16), matDarkSteel);
+    stand.position.set(0, 0.39, 0);
+    stand.castShadow = true;
+    supply.add(stand);
+    const kettle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.24, 28), matGluePot);
+    kettle.position.set(0, 0.92, 0);
+    kettle.castShadow = true;
+    supply.add(kettle);
+    const kettleGlue = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.025, 28), matGlue);
+    kettleGlue.position.set(0, 1.015, 0);
+    supply.add(kettleGlue);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.16, 12), matGluePotWorn);
+    spout.rotation.z = Math.PI / 2.6;
+    spout.rotation.y = 0.5;
+    spout.position.set(-0.16, 0.96, -0.08);
+    supply.add(spout);
+    const kettleRim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.014, 8, 28), matGluePotWorn);
+    kettleRim.rotation.x = Math.PI / 2;
+    kettleRim.position.set(0, 1.04, 0);
+    supply.add(kettleRim);
+
+    const pourCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.58, 0.98, 1.12),
+      new THREE.Vector3(1.50, 1.02, 0.98),
+      new THREE.Vector3(1.42, 0.96, 0.86),
+      new THREE.Vector3(1.35, glueSurfaceY + 0.04, GLUE_LINE_Z + potZ)
+    ]);
+    machineGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(pourCurve, 28, 0.016, 8, false),
+      matGlue
+    ));
+    const pourDrops = [];
+    for (let i = 0; i < 8; i += 1) {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), matGlue);
+      machineGroup.add(drop);
+      pourDrops.push(drop);
+    }
 
     const upperGlueBracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.48), matWhitePaint);
     upperGlueBracket.position.set(0, BLANK_TOP_Y + 0.17, -0.22);
@@ -2204,7 +2317,7 @@
     });
 
     const camPresets = {
-      overview:    { pos: [1.15, 2.50, 5.25], target: [-0.75, 0.90, 0.05] },
+      overview:    { pos: [1.95, 1.95, 2.55], target: [1.45, 0.86, 0.85] },
       rails:       { pos: [1.35, 1.68, 1.85], target: [-0.45, 0.95, 0.05] },
       separator:   { pos: [-2.85, 1.44, 0.36], target: [-1.60, 0.96, -0.05] },
       compression: { pos: [-1.85, 1.75, 2.25], target: [-3.25, 0.90, -0.05] },
@@ -2424,7 +2537,14 @@
         upperHoldDownRollers[i].rotateY(-omegaHoldDown * dt);
       }
 
-      glueApplicatorWheel.rotateY((state.lineSpeed / GLUE_WHEEL_RADIUS) * dt);
+      const glueSpin = state.lineSpeed / GLUE_WHEEL_RADIUS;
+      glueApplicatorWheel.rotateY(glueSpin * dt);
+      glueFilm.rotateY(glueSpin * dt);
+      gluePulley.rotateY((state.lineSpeed / 0.055) * dt);
+      const pourTime = clock.elapsedTime * 0.45;
+      for (let i = 0; i < pourDrops.length; i += 1) {
+        pourDrops[i].position.copy(pourCurve.getPoint((pourTime + i / pourDrops.length) % 1));
+      }
       whiteNylonPressureRoller.rotateY(-(state.lineSpeed / NYLON_ROLLER_RADIUS) * dt);
       glueSprocketTop.rotateY((state.lineSpeed / 0.042) * dt);
       glueSprocketBottom.rotateY((state.lineSpeed / 0.036) * dt);
@@ -2551,6 +2671,13 @@
       const glueOff = Math.abs(glue - 166);
       state.creaseCompliance = glueOff > 6 ? Math.max(0.25, 0.92 - glueOff * 0.03) : 0.92;
       state.compPressure = glueOff > 6 ? Math.max(0.3, 0.85 - glueOff * 0.02) : 0.85;
+
+      const level = Number(sample.glue_level_percent);
+      if (Number.isFinite(level)) {
+        const fill = Math.min(1, Math.max(0.2, level / 100));
+        liquidGlue.scale.y = fill;
+        liquidGlue.position.y = glueSurfaceY - (1 - fill) * 0.025;
+      }
     }
 
     window.addEventListener('message', (event) => {

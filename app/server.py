@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from contextlib import asynccontextmanager
@@ -161,6 +162,8 @@ def overview() -> dict:
     frame = _scored()
     machines = []
     for machine_id, subset in frame.groupby("machine_id", sort=True):
+        if str(machine_id) == "SIM-FG-02":
+            continue
         counts = subset["predicted_anomaly_type"].value_counts().to_dict()
         machines.append(
             {
@@ -255,6 +258,41 @@ def playback(machine_id: str = Query(...)) -> dict:
             }
         )
     return {"machine_id": machine_id, "samples": samples}
+
+
+class LiveSample(BaseModel):
+    feeder_speed_mpm: float = 0
+    motor_speed_rpm: float = 0
+    vibration_g: float = 0
+    motor_temperature_c: float = 25
+    motor_current_a: float = 0
+    production_rate: float = 0
+    glue_temperature_c: float = 166
+    glue_level_percent: float = 70
+    predicted: str = "NONE"
+
+
+@app.post("/api/live")
+def set_live(body: LiveSample) -> dict:
+    """Latest ESP32 reading. The dashboard applies it to the 3D line."""
+    sample = body.model_dump()
+    sample["t"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    sample["predicted"] = sample["predicted"] or "NONE"
+    app.state.live = {"sample": sample, "at": time.monotonic()}
+    return {"ok": True}
+
+
+@app.get("/api/live")
+def get_live() -> dict:
+    live = getattr(app.state, "live", None)
+    if not live:
+        return {"connected": False}
+    age = time.monotonic() - live["at"]
+    return {
+        "connected": age < 30,
+        "age_seconds": round(age, 1),
+        "sample": live["sample"],
+    }
 
 
 class IncidentRequest(BaseModel):
@@ -421,4 +459,4 @@ def incident(body: IncidentRequest) -> dict:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=8765)
+    uvicorn.run(app, host="0.0.0.0", port=8765)
