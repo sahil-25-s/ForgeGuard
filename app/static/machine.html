@@ -220,7 +220,17 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.dampingFactor = 0.28;
+    controls.panSpeed = 7;
+    controls.zoomSpeed = 2.4;
+    controls.zoomToCursor = true;
+    controls.minDistance = 0.1;
+    controls.screenSpacePanning = true;
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    controls.mouseButtons.MIDDLE = THREE.MOUSE.DOLLY;
+    controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
     controls.target.set(-6.15, 0.95, -0.02);
+    renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
 
     const hemiLight = new THREE.HemisphereLight(0xf4f7fb, 0x3b3f46, 0.95);
     scene.add(hemiLight);
@@ -682,7 +692,8 @@
     });
 
     const matHousing = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, metalness: 0.18, roughness: 0.46 });
-    const infeedHousingFront = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.55, 0.22), matHousing);
+    const matInfeed = matHousing.clone();
+    const infeedHousingFront = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.55, 0.22), matInfeed);
     infeedHousingFront.position.set(2.9, 0.78, 1.15);
     infeedHousingFront.castShadow = true;
     machineGroup.add(infeedHousingFront);
@@ -2493,6 +2504,7 @@
       underfeedTiltTimer: 0,
       shake: 0,
       heat: 0,
+      fault: "NONE",
       beltSpeed: 1.5,
       motorRpm: 1360,
       motorTemp: 53,
@@ -3095,6 +3107,7 @@
       railBlankContact.friction = state.railFriction;
       state.shake = Math.min(0.02, vib * 0.006 + Math.max(0, vib - 0.75) * 0.012);
       state.heat = Math.min(1, Math.max(0, (temp - 50) / 14));
+      state.fault = String(sample.predicted || "NONE");
 
       const glueOff = Math.abs(glue - 166);
       state.creaseCompliance = glueOff > 6 ? Math.max(0.25, 0.92 - glueOff * 0.03) : 0.92;
@@ -3115,6 +3128,9 @@
       matHousing.color.copy(spectrum((state.machineTemp - 44) / 18, 0.58, 0.04));
       matHousing.emissive.copy(matHousing.color);
       matHousing.emissiveIntensity = 0.08 + THREE.MathUtils.clamp((state.machineTemp - 52) / 12, 0, 1) * 0.35;
+      matInfeed.color.copy(matHousing.color);
+      matInfeed.emissive.copy(matHousing.emissive);
+      matInfeed.emissiveIntensity = matHousing.emissiveIntensity;
       blowerScrollMat.color.copy(spectrum((state.vibration - 0.25) / 0.9, 0.33, 0.0));
       blowerScrollMat.emissive.copy(blowerScrollMat.color);
       blowerScrollMat.emissiveIntensity = THREE.MathUtils.clamp((state.vibration - 0.4) / 0.8, 0, 1) * 0.55;
@@ -3131,10 +3147,48 @@
       outputLampMat.emissiveIntensity = 0.45 + outputT * 0.7;
     }
 
+    const gluePotBase = matGluePot.color.clone();
+    const gluePotWornBase = matGluePotWorn.color.clone();
+    function paintFault() {
+      matGluePot.color.copy(gluePotBase);
+      matGluePot.emissive.setHex(0x000000);
+      matGluePot.emissiveIntensity = 0;
+      matGluePotWorn.color.copy(gluePotWornBase);
+      matGluePotWorn.emissive.setHex(0x000000);
+      matGluePotWorn.emissiveIntensity = 0;
+      if (state.fault === "JAM") {
+        matInfeed.color.setHex(0xf0b429);
+        matInfeed.emissive.setHex(0xf0b429);
+        matInfeed.emissiveIntensity = 0.55;
+      } else if (state.fault === "GLUE_ABNORMALITY") {
+        matGlue.color.setHex(0xe23b4a);
+        matGlue.emissive.setHex(0xe23b4a);
+        matGlue.emissiveIntensity = 0.7;
+        glueFilm.material.color.setHex(0xe23b4a);
+        glueFilm.material.emissive.setHex(0xe23b4a);
+        glueFilm.material.emissiveIntensity = 0.45;
+        matGluePot.color.setHex(0xa33a32);
+        matGluePot.emissive.setHex(0xe23b4a);
+        matGluePot.emissiveIntensity = 0.4;
+        matGluePotWorn.emissive.setHex(0xe23b4a);
+        matGluePotWorn.emissiveIntensity = 0.35;
+      } else if (state.fault === "HIGH_VIBRATION") {
+        blowerScrollMat.color.setHex(0xc084fc);
+        blowerScrollMat.emissive.setHex(0xc084fc);
+        blowerScrollMat.emissiveIntensity = 0.75;
+      } else if (state.fault === "MOTOR_OVERLOAD" || state.fault === "OVERHEATING") {
+        const hex = state.fault === "OVERHEATING" ? 0xff4d3a : 0xe08a2c;
+        driveMotorMat.color.setHex(hex);
+        driveMotorMat.emissive.setHex(hex);
+        driveMotorMat.emissiveIntensity = 0.9;
+      }
+    }
+
     const partTip = document.getElementById('part-tip');
     const partRaycaster = new THREE.Raycaster();
     const partPointer = new THREE.Vector2();
     renderer.domElement.addEventListener('pointermove', (event) => {
+      if (event.buttons) return;
       const rect = renderer.domElement.getBoundingClientRect();
       partPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       partPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -3182,8 +3236,51 @@
       const heat = state.heat || 0;
       keyLight.color.setRGB(1, 1 - heat * 0.38, 1 - heat * 0.62);
       paintSensorColors();
+      paintFault();
       controls.update();
+      keepCameraInFrontOfParts();
       renderer.render(scene, camera);
+    }
+
+    const viewForward = new THREE.Vector3();
+    const viewHitNormal = new THREE.Vector3();
+    const viewRaycaster = new THREE.Raycaster();
+    const viewSolids = [machineGroup, stackerGroup];
+    function keepCameraInFrontOfParts() {
+      scene.updateMatrixWorld(true);
+      for (let pass = 0; pass < 4; pass += 1) {
+        viewForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+        viewRaycaster.ray.origin.copy(camera.position);
+        viewRaycaster.ray.direction.copy(viewForward);
+        const hits = viewRaycaster.intersectObjects(viewSolids, true);
+        if (!hits.length || !hits[0].face) return;
+        const hit = hits[0];
+        viewHitNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+        const inside = viewHitNormal.dot(viewForward) > 0.35 && hit.distance < 0.05;
+        if (inside) {
+          camera.position.addScaledVector(viewForward, -0.2);
+          controls.target.addScaledVector(viewForward, -0.2);
+          continue;
+        }
+        if (hit.distance < 0.1 && viewHitNormal.dot(viewForward) < 0.2) {
+          const push = 0.1 - hit.distance;
+          camera.position.addScaledVector(viewForward, -push);
+          controls.target.addScaledVector(viewForward, -push);
+        }
+        break;
+      }
+      viewForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      viewRaycaster.ray.origin.copy(camera.position);
+      viewRaycaster.ray.direction.copy(viewForward);
+      const hits = viewRaycaster.intersectObjects(viewSolids, true);
+      if (!hits.length || !hits[0].face) return;
+      const hit = hits[0];
+      viewHitNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+      const targetDist = camera.position.distanceTo(controls.target);
+      const frontFace = viewHitNormal.dot(viewForward) < 0.2;
+      if (frontFace && hit.distance < 2.4 && hit.distance + 0.18 < targetDist) {
+        controls.target.lerp(hit.point, 0.5);
+      }
     }
 
     window.addEventListener('resize', () => {

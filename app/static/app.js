@@ -24,7 +24,6 @@ const scrub = document.getElementById("scrub");
 const clock = document.getElementById("clock");
 const kind = document.getElementById("kind");
 const readings = document.getElementById("readings");
-const model = document.getElementById("model");
 const events = document.getElementById("events");
 const eventCount = document.getElementById("event-count");
 const frame = document.getElementById("machine");
@@ -519,8 +518,6 @@ async function boot() {
   const response = await fetch("/api/overview");
   if (!response.ok) throw new Error("Could not load the lines");
   const overview = await response.json();
-  const name = String(overview.model_name || "model").replaceAll("_", " ");
-  model.textContent = name;
   const machine = overview.machines[0];
   if (!machine) throw new Error("No line is loaded");
   await selectMachine(machine.id);
