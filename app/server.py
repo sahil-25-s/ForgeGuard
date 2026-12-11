@@ -248,12 +248,17 @@ def playback(machine_id: str = Query(...)) -> dict:
             {
                 "t": _stamp(row.timestamp),
                 "feeder_speed_mpm": round(float(row.feeder_speed_mpm), 2),
+                "belt_speed_mpm": round(float(row.belt_speed_mpm), 2),
                 "motor_speed_rpm": round(float(row.motor_speed_rpm), 1),
                 "vibration_g": round(float(row.vibration_g), 3),
                 "motor_temperature_c": round(float(row.motor_temperature_c), 1),
+                "machine_temperature_c": round(float(row.machine_temperature_c), 1),
                 "motor_current_a": round(float(row.motor_current_a), 2),
                 "production_rate": round(float(row.production_rate), 1),
                 "glue_temperature_c": round(float(row.glue_temperature_c), 1),
+                "glue_pressure_bar": round(float(row.glue_pressure_bar), 3),
+                "glue_flow_ml_min": round(float(row.glue_flow_ml_min), 2),
+                "glue_level_percent": round(float(row.glue_level_percent), 1),
                 "predicted": row.predicted_anomaly_type,
             }
         )
@@ -262,12 +267,16 @@ def playback(machine_id: str = Query(...)) -> dict:
 
 class LiveSample(BaseModel):
     feeder_speed_mpm: float = 0
+    belt_speed_mpm: float = 0
     motor_speed_rpm: float = 0
     vibration_g: float = 0
     motor_temperature_c: float = 25
+    machine_temperature_c: float = 25
     motor_current_a: float = 0
     production_rate: float = 0
     glue_temperature_c: float = 166
+    glue_pressure_bar: float = 2.76
+    glue_flow_ml_min: float = 39
     glue_level_percent: float = 70
     predicted: str = "NONE"
 

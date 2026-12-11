@@ -97,6 +97,19 @@
       display: flex;
       justify-content: space-between;
     }
+    #part-tip {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      background: rgba(16, 18, 22, 0.94);
+      color: #f4f7fb;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+      transform: translate(14px, 16px);
+    }
     .telemetry span strong { color: #58a6ff; }
     .telemetry span strong.ok { color: #3fb950; }
   </style>
@@ -179,6 +192,7 @@
       <span>State: <strong class="ok" id="stat-status">RUN</strong></span>
     </div>
   </div>
+  <div id="part-tip" hidden></div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -193,7 +207,7 @@
     scene.fog = new THREE.FogExp2(0x1a1e24, 0.025);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 100);
-    camera.position.set(1.95, 1.95, 2.55);
+    camera.position.set(-5.40, 2.35, 3.55);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -206,7 +220,7 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(1.45, 0.86, 0.85);
+    controls.target.set(-6.15, 0.95, -0.02);
 
     const hemiLight = new THREE.HemisphereLight(0xf4f7fb, 0x3b3f46, 0.95);
     scene.add(hemiLight);
@@ -540,6 +554,9 @@
     // 4. BUILD MACHINE ASSEMBLIES & SMOOTH CAPSULE-CHAIN RAIL COLLIDERS
     // =========================================================================
     const machineGroup = new THREE.Group();
+    function namePart(object, label) {
+      object.traverse((child) => { child.userData.part = label; });
+    }
     scene.add(machineGroup);
 
     const debugColliderGroup = new THREE.Group();
@@ -664,7 +681,8 @@
 
     });
 
-    const infeedHousingFront = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.55, 0.22), matWhitePaint);
+    const matHousing = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, metalness: 0.18, roughness: 0.46 });
+    const infeedHousingFront = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.55, 0.22), matHousing);
     infeedHousingFront.position.set(2.9, 0.78, 1.15);
     infeedHousingFront.castShadow = true;
     machineGroup.add(infeedHousingFront);
@@ -673,7 +691,7 @@
     infeedHousingRear.position.z = -1.15;
     machineGroup.add(infeedHousingRear);
 
-    const outfeedHousingFront = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.55, 0.22), matWhitePaint);
+    const outfeedHousingFront = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.55, 0.22), matHousing);
     outfeedHousingFront.position.set(-4.85, 0.78, 1.15);
     machineGroup.add(outfeedHousingFront);
 
@@ -775,6 +793,7 @@
       );
       topBelt.position.set(BELT_CENTER_X, DECK_Y - BELT_THICKNESS * 0.5, zPos);
       topBelt.receiveShadow = true;
+      topBelt.userData.part = 'Transport belt';
       machineGroup.add(topBelt);
 
       const bottomBelt = new THREE.Mesh(
@@ -809,6 +828,7 @@
         const blueMesh = new THREE.Mesh(blueRollerGeom, matBlueRoller);
         blueMesh.rotation.x = Math.PI / 2;
         blueMesh.castShadow = true;
+        blueMesh.userData.part = 'Drive roller';
         rollerPivot.add(blueMesh);
 
         const axleMesh = new THREE.Mesh(steelAxleGeom, matDarkSteel);
@@ -887,7 +907,7 @@
     const NYLON_ROLLER_RADIUS = 0.052;
 
     const glueUnitGroup = new THREE.Group();
-    glueUnitGroup.position.set(GLUE_X, 0, GLUE_LINE_Z);
+    glueUnitGroup.position.set(GLUE_X, 0, 0.30);
     machineGroup.add(glueUnitGroup);
 
     const wheelY = DECK_Y - 0.02;
@@ -921,7 +941,7 @@
     }
 
     const potFloorY = wheelY - 0.09;
-    const potZ = 0.16;
+    const potZ = 0;
     addPotPart(new THREE.BoxGeometry(0.46, 0.02, 0.34), matGluePot, 0, potFloorY, potZ);
     addPotPart(new THREE.BoxGeometry(0.46, 0.16, 0.018), matGluePot, 0, potFloorY + 0.08, potZ + 0.16);
     addPotPart(new THREE.BoxGeometry(0.46, 0.16, 0.018), matGluePotWorn, 0, potFloorY + 0.08, potZ - 0.16);
@@ -987,46 +1007,19 @@
       glueUnitGroup.add(bolt);
     });
 
-    const supply = new THREE.Group();
-    supply.position.set(1.78, 0, 1.22);
-    machineGroup.add(supply);
-    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.78, 16), matDarkSteel);
-    stand.position.set(0, 0.39, 0);
-    stand.castShadow = true;
-    supply.add(stand);
-    const kettle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.24, 28), matGluePot);
-    kettle.position.set(0, 0.92, 0);
-    kettle.castShadow = true;
-    supply.add(kettle);
-    const kettleGlue = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.025, 28), matGlue);
-    kettleGlue.position.set(0, 1.015, 0);
-    supply.add(kettleGlue);
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.16, 12), matGluePotWorn);
-    spout.rotation.z = Math.PI / 2.6;
-    spout.rotation.y = 0.5;
-    spout.position.set(-0.16, 0.96, -0.08);
-    supply.add(spout);
-    const kettleRim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.014, 8, 28), matGluePotWorn);
-    kettleRim.rotation.x = Math.PI / 2;
-    kettleRim.position.set(0, 1.04, 0);
-    supply.add(kettleRim);
-
-    const pourCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.58, 0.98, 1.12),
-      new THREE.Vector3(1.50, 1.02, 0.98),
-      new THREE.Vector3(1.42, 0.96, 0.86),
-      new THREE.Vector3(1.35, glueSurfaceY + 0.04, GLUE_LINE_Z + potZ)
-    ]);
-    machineGroup.add(new THREE.Mesh(
-      new THREE.TubeGeometry(pourCurve, 28, 0.016, 8, false),
-      matGlue
-    ));
-    const pourDrops = [];
-    for (let i = 0; i < 8; i += 1) {
-      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), matGlue);
-      machineGroup.add(drop);
-      pourDrops.push(drop);
-    }
+    const glueDriveMat = new THREE.MeshStandardMaterial({ color: 0x1d4f8a, metalness: 0.5, roughness: 0.38 });
+    const glueMotorBody = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.18, 22), glueDriveMat);
+    glueMotorBody.rotation.z = Math.PI / 2;
+    glueMotorBody.position.set(0.30, potFloorY + 0.04, potZ);
+    glueMotorBody.castShadow = true;
+    glueUnitGroup.add(glueMotorBody);
+    const glueMotorRotor = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 14), matChrome);
+    glueMotorRotor.rotation.z = Math.PI / 2;
+    glueMotorRotor.position.set(0.19, potFloorY + 0.04, potZ);
+    glueUnitGroup.add(glueMotorRotor);
+    const glueMotorBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.12), matDarkSteel);
+    glueMotorBase.position.set(0.30, potFloorY - 0.06, potZ);
+    glueUnitGroup.add(glueMotorBase);
 
     const upperGlueBracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.48), matWhitePaint);
     upperGlueBracket.position.set(0, BLANK_TOP_Y + 0.17, -0.22);
@@ -1040,16 +1033,16 @@
       matWhiteNylon
     );
     whiteNylonPressureRoller.rotation.x = Math.PI / 2;
-    whiteNylonPressureRoller.position.set(0, BLANK_TOP_Y + NYLON_ROLLER_RADIUS, 0);
+    whiteNylonPressureRoller.position.set(0, BLANK_TOP_Y + NYLON_ROLLER_RADIUS, potZ);
     whiteNylonPressureRoller.castShadow = true;
     glueUnitGroup.add(whiteNylonPressureRoller);
 
     const glueKnobSpindle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 12), matChrome);
-    glueKnobSpindle.position.set(0, BLANK_TOP_Y + 0.24, 0);
+    glueKnobSpindle.position.set(0, BLANK_TOP_Y + 0.24, potZ);
     glueUnitGroup.add(glueKnobSpindle);
 
     const glueStarKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.050, 0.038, 7), matDarkSteel);
-    glueStarKnob.position.set(0, BLANK_TOP_Y + 0.33, 0);
+    glueStarKnob.position.set(0, BLANK_TOP_Y + 0.33, potZ);
     glueUnitGroup.add(glueStarKnob);
 
     const glueSensorLedMat = new THREE.MeshStandardMaterial({
@@ -1114,6 +1107,7 @@
       const creaseGroup = new THREE.Group();
       creaseGroup.position.set(CREASE_X, 0, cz);
       machineGroup.add(creaseGroup);
+      namePart(creaseGroup, idx === 0 ? 'Left creasing wheel' : 'Right creasing wheel');
 
       const yokeBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 0.10), matDarkSteel);
       yokeBlock.position.set(0, BLANK_TOP_Y + 0.10, -sideSign * 0.055);
@@ -1217,6 +1211,7 @@
     [1, -1].forEach((sideSign) => {
       const railAssembly = new THREE.Group();
       machineGroup.add(railAssembly);
+      namePart(railAssembly, sideSign === 1 ? 'Left folding rail' : 'Right folding rail');
 
       const railPts = buildHelicalRailPoints(sideSign, RAIL_COLLIDER_SEGS);
       const mainRailCurve = new THREE.CatmullRomCurve3(railPts);
@@ -1591,6 +1586,7 @@
       );
       flatLowerBelt.position.set(flatCenterX, UPPER_BELT_BOTTOM_Y + COMP_BELT_THICK * 0.5, zPos);
       flatLowerBelt.castShadow = true;
+      flatLowerBelt.userData.part = 'Compression belt';
       machineGroup.add(flatLowerBelt);
 
       const flatCompBody = new CANNON.Body({
@@ -1752,48 +1748,266 @@
     });
 
     // -------------------------------------------------------------------------
+    // G2. PNEUMATIC PUSHER UNDER-FEED BATCH STACKER
     // -------------------------------------------------------------------------
-    // G2. SHINGLED DELIVERY / STACKING CONVEYOR (X = -4.55 to -6.25)
-    // -------------------------------------------------------------------------
-    const DELIVERY_START_X = -4.55;
-    const DELIVERY_END_X = -6.25;
+    const GATE_HOME_X = -5.02;
+    const STACKER_X = -5.50;
+    const PUSHER_HOME_X = -4.95;
+    const PUSHER_STROKE_X = 0.78;
+    const PUSHER_CYCLE_DURATION = 0.85;
+    const DELIVERY_START_X = -5.04;
+    const DELIVERY_END_X = -8.65;
     const DELIVERY_LEN = DELIVERY_START_X - DELIVERY_END_X;
     const DELIVERY_CENTER_X = (DELIVERY_START_X + DELIVERY_END_X) * 0.5;
+
     const deliveryBeltTex = createGreenBeltTexture();
-    deliveryBeltTex.repeat.set(6, 1);
+    deliveryBeltTex.repeat.set(14, 1);
     const matDeliveryBelt = new THREE.MeshStandardMaterial({
       map: deliveryBeltTex,
       roughness: 0.72,
       metalness: 0.05
     });
 
-    const deliveryBed = new THREE.Mesh(
-      new THREE.BoxGeometry(DELIVERY_LEN, 0.05, 0.92),
-      matDarkSteel
-    );
-    deliveryBed.position.set(DELIVERY_CENTER_X, DECK_Y - 0.045, LANE_CENTER_Z);
-    deliveryBed.receiveShadow = true;
-    machineGroup.add(deliveryBed);
-
-    const deliveryBeltMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(DELIVERY_LEN, 0.016, 0.68),
-      matDeliveryBelt
-    );
-    deliveryBeltMesh.position.set(DELIVERY_CENTER_X, DECK_Y - 0.008, LANE_CENTER_Z);
-    deliveryBeltMesh.receiveShadow = true;
-    machineGroup.add(deliveryBeltMesh);
+    const stackerBlueRollers = [];
+    const takeawayWrapRollers = [];
+    const TAKEAWAY_LANES_Z = [0.22, -0.24];
 
     [-0.44, 0.42].forEach((dz) => {
-      const dRail = new THREE.Mesh(new THREE.BoxGeometry(DELIVERY_LEN, 0.045, 0.02), matStainless);
-      dRail.position.set(DELIVERY_CENTER_X, DECK_Y + 0.022, dz);
-      machineGroup.add(dRail);
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(DELIVERY_LEN, 0.058, 0.032), matStainless);
+      sideRail.position.set(DELIVERY_CENTER_X, DECK_Y - 0.015, dz);
+      sideRail.receiveShadow = true;
+      machineGroup.add(sideRail);
+      const upperGuideBar = new THREE.Mesh(new THREE.BoxGeometry(DELIVERY_LEN, 0.022, 0.026), matStainless);
+      upperGuideBar.position.set(DELIVERY_CENTER_X, DECK_Y + 0.026, dz);
+      machineGroup.add(upperGuideBar);
     });
 
-    [-4.60, -6.20].forEach((dx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, DECK_Y - 0.04, 0.78), matDarkSteel);
+    [-5.06, -5.65, -6.55, -7.55, -8.50].forEach((dx) => {
+      const crossShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.88, 16), matChrome);
+      crossShaft.rotation.x = Math.PI / 2;
+      crossShaft.position.set(dx, DECK_Y - 0.028, LANE_CENTER_Z);
+      machineGroup.add(crossShaft);
+      takeawayWrapRollers.push(crossShaft);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, DECK_Y - 0.04, 0.84), matDarkSteel);
       leg.position.set(dx, (DECK_Y - 0.04) * 0.5, LANE_CENTER_Z);
       machineGroup.add(leg);
     });
+
+    TAKEAWAY_LANES_Z.forEach((tz) => {
+      const beltTop = new THREE.Mesh(new THREE.BoxGeometry(DELIVERY_LEN, 0.014, 0.095), matDeliveryBelt);
+      beltTop.position.set(DELIVERY_CENTER_X, DECK_Y - 0.006, tz);
+      beltTop.receiveShadow = true;
+      beltTop.userData.part = 'Takeaway belt';
+      machineGroup.add(beltTop);
+      const beltBot = new THREE.Mesh(new THREE.BoxGeometry(DELIVERY_LEN, 0.012, 0.095), matDeliveryBelt);
+      beltBot.position.set(DELIVERY_CENTER_X, DECK_Y - 0.052, tz);
+      machineGroup.add(beltBot);
+      const noseDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 22), matChrome);
+      noseDrum.rotation.x = Math.PI / 2;
+      noseDrum.position.set(-5.06, DECK_Y - 0.028, tz);
+      machineGroup.add(noseDrum);
+      takeawayWrapRollers.push(noseDrum);
+      for (let bx = -5.22; bx >= -8.35; bx -= 0.115) {
+        const bRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.038, 16), matBlueRoller);
+        bRoll.rotation.x = Math.PI / 2;
+        bRoll.position.set(bx, DECK_Y - 0.012, tz + (tz > 0 ? 0.075 : -0.075));
+        machineGroup.add(bRoll);
+        stackerBlueRollers.push(bRoll);
+      }
+    });
+
+    const matBlueMotor = new THREE.MeshStandardMaterial({ color: 0x1d5b8c, metalness: 0.45, roughness: 0.38 });
+    const takeawayMotorGroup = new THREE.Group();
+    takeawayMotorGroup.position.set(-6.18, DECK_Y + 0.18, -0.52);
+    machineGroup.add(takeawayMotorGroup);
+    const tMotorBody = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.24, 22), matBlueMotor);
+    tMotorBody.rotation.z = Math.PI / 2;
+    tMotorBody.castShadow = true;
+    takeawayMotorGroup.add(tMotorBody);
+    const tGearbox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.14), matBlueMotor);
+    tGearbox.position.set(0.14, -0.04, 0.04);
+    takeawayMotorGroup.add(tGearbox);
+
+    const redOutfeedTex = createDimpledUrethaneTextures().map;
+    redOutfeedTex.wrapS = THREE.RepeatWrapping;
+    redOutfeedTex.repeat.set(3, 1);
+    const matRedOutfeedBelt = new THREE.MeshStandardMaterial({ map: redOutfeedTex, roughness: 0.58, metalness: 0.05 });
+    const outfeedNipRollers = [];
+    [-4.62, -4.94].forEach((sx) => {
+      const lowerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.38, 24), matChrome);
+      lowerShaft.rotation.x = Math.PI / 2;
+      lowerShaft.position.set(sx, DECK_Y - 0.044, LANE_CENTER_Z);
+      machineGroup.add(lowerShaft);
+      outfeedNipRollers.push(lowerShaft);
+      const upperShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.38, 24), matChrome);
+      upperShaft.rotation.x = Math.PI / 2;
+      upperShaft.position.set(sx, DECK_Y + 0.062, LANE_CENTER_Z);
+      machineGroup.add(upperShaft);
+      outfeedNipRollers.push(upperShaft);
+    });
+    [0.14, -0.16].forEach((nz) => {
+      const upperRedNip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.016, 0.105), matRedOutfeedBelt);
+      upperRedNip.position.set(-4.78, DECK_Y + 0.022, nz);
+      machineGroup.add(upperRedNip);
+      const lowerRedNip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.016, 0.105), matRedOutfeedBelt);
+      lowerRedNip.position.set(-4.78, DECK_Y - 0.008, nz);
+      machineGroup.add(lowerRedNip);
+    });
+
+    const matSilverCyl = new THREE.MeshStandardMaterial({ color: 0xc5cdd6, metalness: 0.85, roughness: 0.22 });
+    const matOrangeHose = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.35 });
+    const pneuGantryGroup = new THREE.Group();
+    machineGroup.add(pneuGantryGroup);
+    [-4.55, -5.05, -6.15].forEach((gx) => {
+      const postF = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), matWhitePaint);
+      postF.position.set(gx, DECK_Y + 0.28, 0.68);
+      pneuGantryGroup.add(postF);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), matWhitePaint);
+      postR.position.set(gx, DECK_Y + 0.28, -0.70);
+      pneuGantryGroup.add(postR);
+      const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.075, 1.46), matWhitePaint);
+      crossBeam.position.set(gx, DECK_Y + 0.58, LANE_CENTER_Z);
+      crossBeam.castShadow = true;
+      pneuGantryGroup.add(crossBeam);
+    });
+    const manifoldBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.24), matDarkSteel);
+    manifoldBlock.position.set(-5.32, DECK_Y + 0.58, 0.68);
+    pneuGantryGroup.add(manifoldBlock);
+    const outputLampMat = new THREE.MeshStandardMaterial({
+      color: 0x3dd68c,
+      emissive: 0x1f8a52,
+      emissiveIntensity: 0.7,
+      roughness: 0.35
+    });
+    const outputLamp = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 12), outputLampMat);
+    outputLamp.position.set(-5.32, DECK_Y + 0.66, 0.68);
+    pneuGantryGroup.add(outputLamp);
+
+    const pusherPistonRods = [];
+    const pusherGuideBlocks = [];
+    [0.22, -0.24].forEach((rz) => {
+      const guideRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.65, 16), matChrome);
+      guideRod.rotation.z = Math.PI / 2;
+      guideRod.position.set(-5.35, DECK_Y + 0.52, rz);
+      pneuGantryGroup.add(guideRod);
+      const pillowBlock = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.068, 0.068), matSilverCyl);
+      pillowBlock.position.set(-5.05, DECK_Y + 0.52, rz);
+      pneuGantryGroup.add(pillowBlock);
+      const movingBearing = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.062, 0.064), matSilverCyl);
+      movingBearing.position.set(PUSHER_HOME_X, DECK_Y + 0.52, rz);
+      pneuGantryGroup.add(movingBearing);
+      pusherGuideBlocks.push(movingBearing);
+      const cylBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.56, 18), matSilverCyl);
+      cylBarrel.rotation.z = Math.PI / 2;
+      cylBarrel.position.set(-4.68, DECK_Y + 0.44, rz);
+      pneuGantryGroup.add(cylBarrel);
+      const pistonRod = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.0, 14), matChrome);
+      pistonRod.rotation.z = Math.PI / 2;
+      pneuGantryGroup.add(pistonRod);
+      pusherPistonRods.push(pistonRod);
+    });
+    [
+      [new THREE.Vector3(-4.40, DECK_Y + 0.47, 0.22), new THREE.Vector3(-4.85, DECK_Y + 0.74, 0.38), new THREE.Vector3(-5.32, DECK_Y + 0.60, 0.68)],
+      [new THREE.Vector3(-4.40, DECK_Y + 0.47, -0.24), new THREE.Vector3(-4.90, DECK_Y + 0.76, 0.05), new THREE.Vector3(-5.32, DECK_Y + 0.60, 0.68)]
+    ].forEach((pts) => {
+      pneuGantryGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0085, 8, false), matOrangeHose));
+    });
+
+    const batchGateGroup = new THREE.Group();
+    batchGateGroup.position.set(GATE_HOME_X, DECK_Y, LANE_CENTER_Z);
+    machineGroup.add(batchGateGroup);
+    const gateHeader = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.052, 0.76), matStainless);
+    gateHeader.position.set(0, 0.36, 0);
+    batchGateGroup.add(gateHeader);
+    [-0.31, -0.10, 0.10, 0.31].forEach((fz) => {
+      const finger = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.33, 0.095), matStainless);
+      finger.position.set(-0.012, 0.180, fz);
+      finger.rotation.z = 0.06;
+      finger.castShadow = true;
+      batchGateGroup.add(finger);
+    });
+
+    const pusherCarriageGroup = new THREE.Group();
+    pusherCarriageGroup.position.set(PUSHER_HOME_X, DECK_Y, LANE_CENTER_Z);
+    machineGroup.add(pusherCarriageGroup);
+    const pusherCrossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.048, 0.58), matSilverCyl);
+    pusherCrossBeam.position.set(0, 0.44, 0);
+    pusherCarriageGroup.add(pusherCrossBeam);
+    const pusherBladesGroup = new THREE.Group();
+    pusherCarriageGroup.add(pusherBladesGroup);
+    [-0.205, 0.0, 0.205].forEach((pz) => {
+      const vertRod = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.34, 12), matChrome);
+      vertRod.position.set(-0.05, 0.235, pz);
+      pusherBladesGroup.add(vertRod);
+      const pusherFace = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.22, 0.052), matStainless);
+      pusherFace.position.set(-0.062, 0.168, pz);
+      pusherBladesGroup.add(pusherFace);
+    });
+    function updatePusherCarriageTransform(carriageX, bladeLiftY) {
+      pusherCarriageGroup.position.set(carriageX, DECK_Y, LANE_CENTER_Z);
+      pusherBladesGroup.position.y = bladeLiftY;
+      const rodStartX = -4.96;
+      const rodLen = Math.max(0.02, rodStartX - carriageX);
+      const rodMidX = (rodStartX + carriageX) * 0.5;
+      for (let i = 0; i < pusherPistonRods.length; i++) {
+        pusherPistonRods[i].scale.y = rodLen;
+        pusherPistonRods[i].position.set(rodMidX, DECK_Y + 0.44, i === 0 ? 0.22 : -0.24);
+        pusherGuideBlocks[i].position.x = carriageX;
+      }
+    }
+    updatePusherCarriageTransform(PUSHER_HOME_X, 0);
+
+    const orangeWheelPivot = new THREE.Group();
+    orangeWheelPivot.position.set(-5.82, DECK_Y + 0.56, LANE_CENTER_Z);
+    machineGroup.add(orangeWheelPivot);
+    const wheelArm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.024, 0.024), matDarkSteel);
+    wheelArm.position.set(0.31, 0, 0);
+    orangeWheelPivot.add(wheelArm);
+    const orangeHoldWheel = new THREE.Group();
+    orangeHoldWheel.position.set(0.62, 0, 0);
+    orangeWheelPivot.add(orangeHoldWheel);
+    const matOrangeWheel = new THREE.MeshStandardMaterial({ color: 0xffa619, roughness: 0.36, metalness: 0.06 });
+    const WHEEL_R = 0.118;
+    const wheelOuterDrum = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.046, 32), matOrangeWheel);
+    wheelOuterDrum.rotation.x = Math.PI / 2;
+    wheelOuterDrum.castShadow = true;
+    orangeHoldWheel.add(wheelOuterDrum);
+
+    const stackerGroup = new THREE.Group();
+    scene.add(stackerGroup);
+    const stackedCartons = [];
+    const ejectingBatches = [];
+    const stackerBaseMats = [
+      new THREE.MeshStandardMaterial({ color: 0x8f6234, roughness: 0.88 }),
+      new THREE.MeshStandardMaterial({ color: 0x8f6234, roughness: 0.88 }),
+      new THREE.MeshStandardMaterial({ map: cartonTex.kraftMap, roughness: 0.82 }),
+      new THREE.MeshStandardMaterial({ map: cartonTex.printMap, roughness: 0.55 }),
+      new THREE.MeshStandardMaterial({ color: 0x8f6234, roughness: 0.88 }),
+      new THREE.MeshStandardMaterial({ color: 0x8f6234, roughness: 0.88 })
+    ];
+    function createStackedCartonMesh() {
+      const grp = new THREE.Group();
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(BLANK_LENGTH * 0.96, BLANK_THICKNESS * 2.2, CENTER_PANEL_WIDTH),
+        stackerBaseMats
+      );
+      base.castShadow = true;
+      grp.add(base);
+      const leftFlap = new THREE.Mesh(
+        new THREE.BoxGeometry(BLANK_LENGTH * 0.94, BLANK_THICKNESS * 1.1, LEFT_WING_WIDTH * 0.96),
+        stackerBaseMats
+      );
+      leftFlap.position.set(0, BLANK_THICKNESS * 1.65, (CENTER_PANEL_WIDTH - LEFT_WING_WIDTH * 0.96) * 0.5);
+      grp.add(leftFlap);
+      const rightFlap = new THREE.Mesh(
+        new THREE.BoxGeometry(BLANK_LENGTH * 0.94, BLANK_THICKNESS * 1.1, RIGHT_WING_WIDTH * 0.96),
+        stackerBaseMats
+      );
+      rightFlap.position.set(0, BLANK_THICKNESS * 2.75, -(CENTER_PANEL_WIDTH - RIGHT_WING_WIDTH * 0.96) * 0.5);
+      grp.add(rightFlap);
+      grp.userData.part = 'Stacked carton';
+      return grp;
+    }
 
     // -------------------------------------------------------------------------
     // H. REAR DRIVE / BLOWER UNIT & FLEXIBLE CORRUGATED DUCTING
@@ -1826,13 +2040,18 @@
     machineGroup.add(ductFlange);
 
 
+    const driveMotorMat = new THREE.MeshStandardMaterial({ color: 0x8b95a1, metalness: 0.72, roughness: 0.35 });
     const motorBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.16, 0.38, 24),
-      new THREE.MeshStandardMaterial({ color: 0x8b95a1, metalness: 0.72, roughness: 0.35 })
+      driveMotorMat
     );
     motorBody.rotation.z = Math.PI / 2;
     motorBody.castShadow = true;
     blowerGroup.add(motorBody);
+    const driveRotor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 16), matChrome);
+    driveRotor.rotation.z = Math.PI / 2;
+    driveRotor.position.set(0.22, 0, 0);
+    blowerGroup.add(driveRotor);
 
     for (let fx = -0.14; fx <= 0.14; fx += 0.035) {
       const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.012, 24), matDarkSteel);
@@ -1841,9 +2060,10 @@
       blowerGroup.add(fin);
     }
 
+    const blowerScrollMat = new THREE.MeshStandardMaterial({ color: 0x6c7580, metalness: 0.65, roughness: 0.4 });
     const scrollHousing = new THREE.Mesh(
       new THREE.CylinderGeometry(0.22, 0.22, 0.16, 24),
-      new THREE.MeshStandardMaterial({ color: 0x6c7580, metalness: 0.65, roughness: 0.4 })
+      blowerScrollMat
     );
     scrollHousing.rotation.x = Math.PI / 2;
     scrollHousing.position.set(-0.24, 0.02, 0.02);
@@ -2218,6 +2438,37 @@
       blanks.splice(index, 1);
     }
 
+    namePart(hopperGroup, 'Feeder hopper');
+    namePart(feedGateBar, 'Feed gate');
+    namePart(infeedHousingFront, 'Infeed housing');
+    namePart(infeedHousingRear, 'Infeed housing');
+    namePart(outfeedHousingFront, 'Delivery housing');
+    namePart(outfeedHousingRear, 'Delivery housing');
+    namePart(upperChromeRoller1, 'Infeed roller');
+    namePart(lowerChromeRoller1, 'Infeed roller');
+    namePart(upperChromeRoller2, 'Infeed roller');
+    namePart(lowerChromeRoller2, 'Infeed roller');
+    namePart(redFeedWheel, 'Feed wheel');
+    registerRollers.forEach((roller) => namePart(roller, 'Register roller'));
+    namePart(glueUnitGroup, 'Glue unit');
+    namePart(liquidGlue, 'Glue pot');
+    namePart(glueApplicatorWheel, 'Glue wheel');
+    namePart(glueFilm, 'Glue wheel');
+    namePart(glueMotorBody, 'Glue motor');
+    namePart(glueMotorRotor, 'Glue motor');
+    namePart(whiteNylonPressureRoller, 'Pressure roller');
+    namePart(separatorGroup, 'Separator bar');
+    namePart(blowerGroup, 'Blower');
+    namePart(motorBody, 'Drive motor');
+    namePart(driveRotor, 'Drive motor');
+    namePart(scrollHousing, 'Blower');
+    namePart(pneuGantryGroup, 'Stacker gantry');
+    namePart(outputLamp, 'Output lamp');
+    namePart(batchGateGroup, 'Stacker backstop');
+    namePart(pusherCarriageGroup, 'Stacker pusher');
+    namePart(orangeHoldWheel, 'Hold-down wheel');
+    namePart(takeawayMotorGroup, 'Takeaway motor');
+
     // =========================================================================
     // 6. UI CONTROLS & CAMERA PRESETS
     // =========================================================================
@@ -2236,8 +2487,22 @@
       feedTimer: 0,
       measuredSlip: 0,
       bondedCount: 0,
+      batchSize: 10,
+      pusherTimer: 0,
+      activePushedBatch: null,
+      underfeedTiltTimer: 0,
       shake: 0,
-      heat: 0
+      heat: 0,
+      beltSpeed: 1.5,
+      motorRpm: 1360,
+      motorTemp: 53,
+      machineTemp: 50,
+      current: 11.5,
+      vibration: 0.48,
+      glueTemp: 166,
+      gluePressure: 2.76,
+      glueFlow: 39,
+      production: 300
     };
 
     const elSpeed = document.getElementById('ctrl-speed');
@@ -2310,9 +2575,18 @@
     });
     document.getElementById('btn-reset').addEventListener('click', () => {
       for (let i = blanks.length - 1; i >= 0; i--) removeBlank(i);
+      for (let i = stackedCartons.length - 1; i >= 0; i--) stackerGroup.remove(stackedCartons[i]);
+      stackedCartons.length = 0;
+      for (let i = ejectingBatches.length - 1; i >= 0; i--) stackerGroup.remove(ejectingBatches[i].group);
+      ejectingBatches.length = 0;
+      state.pusherTimer = 0;
+      state.activePushedBatch = null;
+      state.underfeedTiltTimer = 0;
       state.feedTimer = 0;
       state.bondedCount = 0;
       state.measuredSlip = 0;
+      updatePusherCarriageTransform(PUSHER_HOME_X, 0);
+      preseedStacker();
       spawnBlank(0);
     });
 
@@ -2321,7 +2595,7 @@
       rails:       { pos: [1.35, 1.68, 1.85], target: [-0.45, 0.95, 0.05] },
       separator:   { pos: [-2.85, 1.44, 0.36], target: [-1.60, 0.96, -0.05] },
       compression: { pos: [-1.85, 1.75, 2.25], target: [-3.25, 0.90, -0.05] },
-      delivery:    { pos: [-4.60, 2.10, 3.25], target: [-5.15, 0.85, -0.05] }
+      delivery:    { pos: [-5.40, 2.35, 3.55], target: [-6.15, 0.95, -0.02] }
     };
 
     document.querySelectorAll('[data-cam]').forEach((btn) => {
@@ -2332,6 +2606,18 @@
       });
     });
 
+    function preseedStacker() {
+      const stackCenterZ = (RIGHT_CREASE_Z + LEFT_CREASE_Z) * 0.5;
+      const layerPitch = BLANK_THICKNESS * 4.2;
+      const initialCount = Math.max(4, state.batchSize - 2);
+      for (let k = 0; k < initialCount; k++) {
+        const sMesh = createStackedCartonMesh();
+        sMesh.position.set(STACKER_X, DECK_Y + 0.006 + k * layerPitch, stackCenterZ);
+        stackerGroup.add(sMesh);
+        stackedCartons.push(sMesh);
+      }
+    }
+    preseedStacker();
     spawnBlank(0);
 
     // =========================================================================
@@ -2515,55 +2801,73 @@
         }
       }
 
-      const omegaInfeed = state.lineSpeed / ROLLER_RADIUS;
+      const beltDrive = state.beltSpeed > 0 ? state.beltSpeed : state.lineSpeed;
+      const omegaInfeed = beltDrive / ROLLER_RADIUS;
       upperChromeRoller1.rotateY(-omegaInfeed * dt);
       lowerChromeRoller1.rotateY(omegaInfeed * dt);
       upperChromeRoller2.rotateY(-omegaInfeed * dt);
       lowerChromeRoller2.rotateY(omegaInfeed * dt);
-      redFeedWheel.rotateY(-(state.lineSpeed / RED_WHEEL_RADIUS) * dt);
+      redFeedWheel.rotateY(-(beltDrive / RED_WHEEL_RADIUS) * dt);
 
       for (let i = 0; i < registerRollers.length; i++) {
-        registerRollers[i].rotateY((state.lineSpeed / 0.022) * dt);
+        registerRollers[i].rotateY((beltDrive / 0.022) * dt);
       }
 
-      const omegaBlue = state.lineSpeed / BLUE_ROLLER_RADIUS;
+      const omegaBlue = beltDrive / BLUE_ROLLER_RADIUS;
       for (let i = 0; i < blueDriveRollers.length; i++) {
         blueDriveRollers[i].rotateY(omegaBlue * dt);
       }
-      greenBeltTex.offset.x -= state.lineSpeed * dt * 3.2;
+      greenBeltTex.offset.x -= beltDrive * dt * 3.2;
 
-      const omegaHoldDown = state.lineSpeed / 0.025;
+      const omegaHoldDown = beltDrive / 0.025;
       for (let i = 0; i < upperHoldDownRollers.length; i++) {
         upperHoldDownRollers[i].rotateY(-omegaHoldDown * dt);
       }
 
-      const glueSpin = state.lineSpeed / GLUE_WHEEL_RADIUS;
+      const flowScale = THREE.MathUtils.clamp(state.glueFlow / 39, 0.35, 1.6);
+      const glueSpin = (beltDrive / GLUE_WHEEL_RADIUS) * flowScale;
       glueApplicatorWheel.rotateY(glueSpin * dt);
       glueFilm.rotateY(glueSpin * dt);
-      gluePulley.rotateY((state.lineSpeed / 0.055) * dt);
-      const pourTime = clock.elapsedTime * 0.45;
-      for (let i = 0; i < pourDrops.length; i += 1) {
-        pourDrops[i].position.copy(pourCurve.getPoint((pourTime + i / pourDrops.length) % 1));
-      }
-      whiteNylonPressureRoller.rotateY(-(state.lineSpeed / NYLON_ROLLER_RADIUS) * dt);
-      glueSprocketTop.rotateY((state.lineSpeed / 0.042) * dt);
-      glueSprocketBottom.rotateY((state.lineSpeed / 0.036) * dt);
+      glueFilm.scale.set(0.85 + flowScale * 0.2, flowScale, 0.85 + flowScale * 0.2);
+      glueFilm.material.opacity = THREE.MathUtils.clamp(0.35 + flowScale * 0.4, 0.3, 0.95);
+      gluePulley.rotateY((beltDrive / 0.055) * dt);
+      glueMotorRotor.rotateY(state.motorRpm * 0.004 * dt);
+      driveRotor.rotateY(state.motorRpm * 0.005 * dt);
+      const nylonHomeY = BLANK_TOP_Y + NYLON_ROLLER_RADIUS;
+      const pressureDrop = THREE.MathUtils.clamp((state.gluePressure - 2.2) * 0.012, -0.01, 0.028);
+      whiteNylonPressureRoller.position.y = nylonHomeY - pressureDrop;
+      whiteNylonPressureRoller.rotateY(-(beltDrive / NYLON_ROLLER_RADIUS) * dt);
+      glueSprocketTop.rotateY((beltDrive / 0.042) * dt);
+      glueSprocketBottom.rotateY((beltDrive / 0.036) * dt);
 
       for (let i = 0; i < creasingWheelsUpper.length; i++) {
-        creasingWheelsUpper[i].rotateY(-(state.lineSpeed / CREASE_UPPER_R) * dt);
-        creasingWheelsLower[i].rotateY((state.lineSpeed / CREASE_LOWER_R) * dt);
+        creasingWheelsUpper[i].rotateY(-(beltDrive / CREASE_UPPER_R) * dt);
+        creasingWheelsLower[i].rotateY((beltDrive / CREASE_LOWER_R) * dt);
       }
 
-      const omegaSmallNylon = state.lineSpeed / SMALL_NYLON_R;
+      const omegaSmallNylon = beltDrive / SMALL_NYLON_R;
       for (let i = 0; i < smallNylonRollers.length; i++) {
         smallNylonRollers[i].rotateY(-omegaSmallNylon * dt);
       }
-      const omegaLargeNylon = state.lineSpeed / LARGE_NYLON_R;
+      const omegaLargeNylon = beltDrive / LARGE_NYLON_R;
       for (let i = 0; i < largeNylonRollers.length; i++) {
         largeNylonRollers[i].rotateY(-omegaLargeNylon * dt);
       }
-      upperGreenBeltTex.offset.x -= state.lineSpeed * dt * 3.2;
-      deliveryBeltTex.offset.x -= state.lineSpeed * 0.45 * dt * 2.2;
+      upperGreenBeltTex.offset.x -= beltDrive * dt * 3.2;
+
+      for (let i = 0; i < outfeedNipRollers.length; i++) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        outfeedNipRollers[i].rotateY(dir * (beltDrive / 0.042) * dt);
+      }
+      redOutfeedTex.offset.x -= beltDrive * dt * 2.8;
+      const takeawaySpeed = state.activePushedBatch ? 1.65 : 0.45;
+      deliveryBeltTex.offset.x -= takeawaySpeed * dt * 3.4;
+      for (let i = 0; i < stackerBlueRollers.length; i++) {
+        stackerBlueRollers[i].rotateY((takeawaySpeed / 0.020) * dt);
+      }
+      for (let i = 0; i < takeawayWrapRollers.length; i++) {
+        takeawayWrapRollers[i].rotateY((takeawaySpeed / 0.032) * dt);
+      }
 
       blowerGroup.position.y = 1.18 + Math.sin(clock.elapsedTime * 55) * 0.0014;
 
@@ -2611,6 +2915,10 @@
         substeps++;
       }
 
+      const stackCenterZ = (RIGHT_CREASE_Z + LEFT_CREASE_Z) * 0.5;
+      const layerPitch = BLANK_THICKNESS * 4.2;
+      const KEEP_BOTTOM_COUNT = 3;
+
       for (let i = blanks.length - 1; i >= 0; i--) {
         const item = blanks[i];
         const { centerBody, visualGroup, glueStripMesh, bondCure } = item;
@@ -2639,9 +2947,106 @@
           }
         }
 
-        if (x < -6.15) {
+        if (x <= STACKER_X) {
           removeBlank(i);
+          const sMesh = createStackedCartonMesh();
+          sMesh.position.set(STACKER_X, DECK_Y + 0.006, stackCenterZ);
+          stackerGroup.add(sMesh);
+          stackedCartons.unshift(sMesh);
+          state.underfeedTiltTimer = 0.22;
+
+          const pushableCount = stackedCartons.length - KEEP_BOTTOM_COUNT;
+          if (pushableCount >= state.batchSize && state.pusherTimer <= 0) {
+            state.pusherTimer = PUSHER_CYCLE_DURATION;
+            const pushedMeshes = stackedCartons.splice(KEEP_BOTTOM_COUNT, pushableCount);
+            const batchGrp = new THREE.Group();
+            for (let k = 0; k < pushedMeshes.length; k++) {
+              const cm = pushedMeshes[k];
+              stackerGroup.remove(cm);
+              cm.position.set(0, k * layerPitch, 0);
+              cm.rotation.z = 0;
+              batchGrp.add(cm);
+            }
+            const baseStackY = DECK_Y + 0.006 + KEEP_BOTTOM_COUNT * layerPitch;
+            batchGrp.position.set(STACKER_X, baseStackY, stackCenterZ);
+            stackerGroup.add(batchGrp);
+            const batchEntry = { group: batchGrp, vx: 0, beingPushed: true, baseY: baseStackY };
+            ejectingBatches.push(batchEntry);
+            state.activePushedBatch = batchEntry;
+          }
         }
+      }
+
+      let carriageX = PUSHER_HOME_X;
+      let bladeLiftY = 0;
+      if (state.pusherTimer > 0) {
+        state.pusherTimer = Math.max(0, state.pusherTimer - dt);
+        const phase = 1.0 - (state.pusherTimer / PUSHER_CYCLE_DURATION);
+        if (phase < 0.44) {
+          const u = phase / 0.44;
+          const easePush = u * u * (3 - 2 * u);
+          carriageX = PUSHER_HOME_X - PUSHER_STROKE_X * easePush;
+          if (state.activePushedBatch) {
+            const pusherFrontX = carriageX - 0.069;
+            state.activePushedBatch.group.position.x = Math.min(STACKER_X, pusherFrontX - BLANK_LENGTH * 0.48);
+          }
+        } else if (phase < 0.56) {
+          const u = (phase - 0.44) / 0.12;
+          carriageX = PUSHER_HOME_X - PUSHER_STROKE_X;
+          bladeLiftY = 0.085 * Math.sin(u * (Math.PI * 0.5));
+          if (state.activePushedBatch && state.activePushedBatch.beingPushed) {
+            state.activePushedBatch.beingPushed = false;
+            state.activePushedBatch.vx = -1.65;
+            state.activePushedBatch = null;
+          }
+        } else {
+          const u = (phase - 0.56) / 0.44;
+          const easeReturn = u * u * (3 - 2 * u);
+          carriageX = (PUSHER_HOME_X - PUSHER_STROKE_X) + PUSHER_STROKE_X * easeReturn;
+          bladeLiftY = u < 0.72 ? 0.085 : 0.085 * (1.0 - (u - 0.72) / 0.28);
+        }
+      } else if (state.activePushedBatch) {
+        state.activePushedBatch.beingPushed = false;
+        state.activePushedBatch.vx = -1.65;
+        state.activePushedBatch = null;
+      }
+      updatePusherCarriageTransform(carriageX, bladeLiftY);
+
+      let underfeedTilt = 0;
+      if (state.underfeedTiltTimer > 0) {
+        state.underfeedTiltTimer = Math.max(0, state.underfeedTiltTimer - dt);
+        const tPhase = 1.0 - (state.underfeedTiltTimer / 0.22);
+        underfeedTilt = -0.065 * Math.sin(tPhase * Math.PI);
+      }
+      for (let k = 0; k < stackedCartons.length; k++) {
+        const targetY = DECK_Y + 0.006 + k * layerPitch + (k > 0 ? Math.abs(underfeedTilt) * 0.18 : 0);
+        stackedCartons[k].position.y += (targetY - stackedCartons[k].position.y) * 0.42;
+        stackedCartons[k].rotation.z = k > 0 ? underfeedTilt : 0;
+      }
+      for (let b = ejectingBatches.length - 1; b >= 0; b--) {
+        const batch = ejectingBatches[b];
+        if (!batch.beingPushed) {
+          batch.group.position.x += batch.vx * dt;
+          batch.group.position.y += ((DECK_Y + 0.006) - batch.group.position.y) * 0.22;
+          if (batch.group.position.x < -6.45) {
+            batch.vx = -0.44;
+            batch.group.rotation.z = Math.min(0.065, batch.group.rotation.z + dt * 0.16);
+          }
+          if (batch.group.position.x < -9.15) {
+            stackerGroup.remove(batch.group);
+            ejectingBatches.splice(b, 1);
+          }
+        }
+      }
+      const activeTopHeight = state.activePushedBatch
+        ? (KEEP_BOTTOM_COUNT + state.batchSize) * layerPitch
+        : stackedCartons.length * layerPitch;
+      const wheelCenterY = DECK_Y + 0.010 + activeTopHeight + WHEEL_R;
+      const armDeltaY = wheelCenterY - (DECK_Y + 0.56);
+      const targetArmAngle = Math.asin(THREE.MathUtils.clamp(armDeltaY / 0.62, -0.82, 0.25));
+      orangeWheelPivot.rotation.z += (targetArmAngle - orangeWheelPivot.rotation.z) * 0.32;
+      if (state.activePushedBatch) {
+        orangeHoldWheel.rotation.z += (1.75 / WHEEL_R) * dt;
       }
 
       document.getElementById('stat-count').textContent = blanks.length;
@@ -2654,18 +3059,41 @@
       document.getElementById('stat-slip').textContent = `${state.measuredSlip.toFixed(1)}%`;
     }
 
+    const sensorColor = new THREE.Color();
+    function spectrum(t, coolHue, hotHue) {
+      const u = THREE.MathUtils.clamp(t, 0, 1);
+      sensorColor.setHSL(THREE.MathUtils.lerp(coolHue, hotHue, u), 0.72, THREE.MathUtils.lerp(0.52, 0.42, u));
+      return sensorColor;
+    }
+
     function applyForgeGuardSample(sample) {
       const mpm = Number(sample.feeder_speed_mpm) || 0;
+      const belt = Number(sample.belt_speed_mpm);
       const vib = Number(sample.vibration_g) || 0;
       const temp = Number(sample.motor_temperature_c) || 45;
+      const machineTemp = Number(sample.machine_temperature_c);
       const glue = Number(sample.glue_temperature_c) || 166;
       const amps = Number(sample.motor_current_a) || 0;
+      const rpm = Number(sample.motor_speed_rpm);
+      const pressure = Number(sample.glue_pressure_bar);
+      const flow = Number(sample.glue_flow_ml_min);
+      const production = Number(sample.production_rate);
 
       state.lineSpeed = Math.min(3, Math.max(0.02, mpm / 60));
+      state.beltSpeed = Number.isFinite(belt) ? Math.min(3, Math.max(0.02, belt / 60)) : state.lineSpeed;
       state.autoFeed = mpm > 20;
+      state.motorRpm = Number.isFinite(rpm) ? rpm : mpm * 9.3;
+      state.motorTemp = temp;
+      state.machineTemp = Number.isFinite(machineTemp) ? machineTemp : temp - 2;
+      state.current = amps;
+      state.vibration = vib;
+      state.glueTemp = glue;
+      if (Number.isFinite(pressure)) state.gluePressure = pressure;
+      if (Number.isFinite(flow)) state.glueFlow = flow;
+      if (Number.isFinite(production)) state.production = production;
       state.railFriction = Math.min(0.18, Math.max(0, (amps - 14) / 80));
       railBlankContact.friction = state.railFriction;
-      state.shake = Math.max(0, (vib - 0.7) * 0.014);
+      state.shake = Math.min(0.02, vib * 0.006 + Math.max(0, vib - 0.75) * 0.012);
       state.heat = Math.min(1, Math.max(0, (temp - 50) / 14));
 
       const glueOff = Math.abs(glue - 166);
@@ -2679,6 +3107,61 @@
         liquidGlue.position.y = glueSurfaceY - (1 - fill) * 0.025;
       }
     }
+
+    function paintSensorColors() {
+      driveMotorMat.color.copy(spectrum((state.motorTemp - 46) / 16, 0.58, 0.02));
+      driveMotorMat.emissive.copy(spectrum((state.current - 9) / 8, 0.55, 0.0));
+      driveMotorMat.emissiveIntensity = 0.15 + THREE.MathUtils.clamp((state.current - 10) / 8, 0, 1) * 0.7;
+      matHousing.color.copy(spectrum((state.machineTemp - 44) / 18, 0.58, 0.04));
+      matHousing.emissive.copy(matHousing.color);
+      matHousing.emissiveIntensity = 0.08 + THREE.MathUtils.clamp((state.machineTemp - 52) / 12, 0, 1) * 0.35;
+      blowerScrollMat.color.copy(spectrum((state.vibration - 0.25) / 0.9, 0.33, 0.0));
+      blowerScrollMat.emissive.copy(blowerScrollMat.color);
+      blowerScrollMat.emissiveIntensity = THREE.MathUtils.clamp((state.vibration - 0.4) / 0.8, 0, 1) * 0.55;
+      const glueShift = (state.glueTemp - 166) / 16;
+      if (glueShift < 0) spectrum(Math.min(1, -glueShift), 0.12, 0.58);
+      else spectrum(Math.min(1, glueShift), 0.12, 0.02);
+      matGlue.color.copy(sensorColor);
+      matGlue.emissive.copy(sensorColor);
+      matGlue.emissiveIntensity = Math.min(0.45, Math.abs(glueShift) * 0.35);
+      glueFilm.material.color.copy(sensorColor);
+      const outputT = THREE.MathUtils.clamp((320 - state.production) / 180, 0, 1);
+      outputLampMat.color.copy(spectrum(outputT, 0.36, 0.02));
+      outputLampMat.emissive.copy(outputLampMat.color);
+      outputLampMat.emissiveIntensity = 0.45 + outputT * 0.7;
+    }
+
+    const partTip = document.getElementById('part-tip');
+    const partRaycaster = new THREE.Raycaster();
+    const partPointer = new THREE.Vector2();
+    renderer.domElement.addEventListener('pointermove', (event) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      partPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      partPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      partRaycaster.setFromCamera(partPointer, camera);
+      const hits = partRaycaster.intersectObjects([machineGroup, stackerGroup], true);
+      let label = '';
+      for (let h = 0; h < hits.length; h++) {
+        let node = hits[h].object;
+        while (node) {
+          if (node.userData && node.userData.part) {
+            label = node.userData.part;
+            break;
+          }
+          node = node.parent;
+        }
+        if (label) break;
+      }
+      if (!label) {
+        partTip.hidden = true;
+        return;
+      }
+      partTip.hidden = false;
+      partTip.textContent = label;
+      partTip.style.left = `${event.clientX}px`;
+      partTip.style.top = `${event.clientY}px`;
+    });
+    renderer.domElement.addEventListener('pointerleave', () => { partTip.hidden = true; });
 
     window.addEventListener('message', (event) => {
       const msg = event.data;
@@ -2698,6 +3181,7 @@
       );
       const heat = state.heat || 0;
       keyLight.color.setRGB(1, 1 - heat * 0.38, 1 - heat * 0.62);
+      paintSensorColors();
       controls.update();
       renderer.render(scene, camera);
     }
