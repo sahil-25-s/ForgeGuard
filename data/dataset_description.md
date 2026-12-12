@@ -2,7 +2,7 @@
 
 This is a synthetic development dataset created for the ForgeGuard AI academic prototype. It does not represent measurements obtained from a real industrial folder-gluer machine.
 
-It is not a recording from Care Pack, Chengyuan, or any other factory. No value in `synthetic_folder_gluer_dataset.csv` was measured on a physical folder-gluer. The file exists so the machine-learning pipeline can be built and tested before real machine data is available.
+It is not a recording from Care Pack, Chengyuan, or any other factory. No value in `folder_gluer_dataset.csv` was measured on a physical folder-gluer. The file exists so the machine-learning pipeline can be built and tested before real machine data is available.
 
 ## What was generated
 

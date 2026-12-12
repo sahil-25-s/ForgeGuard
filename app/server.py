@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from forgeguard.inference import load_model, predict_frame  # noqa: E402
 
-CSV_PATH = ROOT / "data" / "synthetic_folder_gluer_dataset.csv"
+CSV_PATH = ROOT / "data" / "folder_gluer_dataset.csv"
 MODEL_PATH = ROOT / "models" / "folder_gluer_anomaly_model.joblib"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 GEMINI_MODEL = "gemini-3.1-flash-lite"

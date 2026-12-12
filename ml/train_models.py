@@ -53,7 +53,7 @@ from forgeguard.schema import (  # noqa: E402
 from forgeguard.sources import DatasetSimulator, SyntheticCsvSource  # noqa: E402
 from generate_dataset import generate_dataframe  # noqa: E402
 
-DATA_CSV = ROOT / "data" / "synthetic_folder_gluer_dataset.csv"
+DATA_CSV = ROOT / "data" / "folder_gluer_dataset.csv"
 MODEL_PATH = ROOT / "models" / "folder_gluer_anomaly_model.joblib"
 REPORT_PATH = ROOT / "ml" / "evaluation_report.md"
 FIGURE_DIR = ROOT / "ml" / "figures"
@@ -417,7 +417,7 @@ Models:
 - Random forest
 - Histogram gradient boosting
 
-Selection rule: highest macro-averaged F1 on an episode holdout from `data/synthetic_folder_gluer_dataset.csv`. If two models are within 0.005 macro F1, the simpler one is kept (logistic regression, then random forest, then gradient boosting). The unseen draw is scored only after selection.
+Selection rule: highest macro-averaged F1 on an episode holdout from `data/folder_gluer_dataset.csv`. If two models are within 0.005 macro F1, the simpler one is kept (logistic regression, then random forest, then gradient boosting). The unseen draw is scored only after selection.
 
 ## Split
 

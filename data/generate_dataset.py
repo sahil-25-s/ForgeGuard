@@ -806,7 +806,7 @@ def write_description(
 
 This is a synthetic development dataset created for the ForgeGuard AI academic prototype. It does not represent measurements obtained from a real industrial folder-gluer machine.
 
-It is not a recording from Care Pack, Chengyuan, or any other factory. No value in `synthetic_folder_gluer_dataset.csv` was measured on a physical folder-gluer. The file exists so the machine-learning pipeline can be built and tested before real machine data is available.
+It is not a recording from Care Pack, Chengyuan, or any other factory. No value in `folder_gluer_dataset.csv` was measured on a physical folder-gluer. The file exists so the machine-learning pipeline can be built and tested before real machine data is available.
 
 ## What was generated
 
@@ -988,7 +988,7 @@ def main() -> None:
     frame = generate_dataframe(DEFAULT_ROWS, DEFAULT_SEED, START)
     checks = plausibility_checks(frame)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    csv_path = DATA_DIR / "synthetic_folder_gluer_dataset.csv"
+    csv_path = DATA_DIR / "folder_gluer_dataset.csv"
     frame.to_csv(csv_path, index=False, date_format="%Y-%m-%d %H:%M:%S")
     window = write_figures(frame, FIGURE_DIR)
     write_description(frame, checks, window, DATA_DIR / "dataset_description.md", DEFAULT_SEED)
